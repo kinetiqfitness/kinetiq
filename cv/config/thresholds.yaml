@@ -1,0 +1,56 @@
+# If cv/config/thresholds.yaml already exists in the repo, paste the squat_v1
+# block below into it as a new top-level key. It does not touch existing keys.
+#
+# EVERY NUMBER HERE IS A PLACEHOLDER. Tuning is the Math engineer's job,
+# against labels.csv, starting Monday. Bump thresholds_version when you tune.
+
+squat_v1:
+  thresholds_version: placeholder-2026-10-23
+  visibility_min: 0.5
+
+  calibration:
+    standing_window_s: 1.0     # clip must start with the lifter standing still
+
+  smoothing:                   # One-Euro, coordinates in pixels
+    min_cutoff: 1.0
+    beta: 0.005
+    d_cutoff: 1.0
+    max_gap_s: 0.3             # reset the filter after a longer tracking gap
+
+  rep_counter:                 # thigh lengths, measured from the STANDING REFERENCE
+    descend_start: 0.15        #   (lowest d in the last stand_window_s while standing,
+    min_rep_depth: 0.40        #    frozen when a rep starts), not from d = 0
+    bottom_release: 0.05
+    stand_end: 0.07
+    max_rep_s: 8.0
+    end_frac: 0.2              # rep ends within 20% of its own depth from the reference
+    stand_window_s: 1.0        # seconds of standing used for the reference
+
+  keyframes:
+    half_window: 2             # bottom +/- 2 -> 5 frames
+    buffer_s: 3.0
+    max_height_px: 720
+    baseline_frames: 3         # standing frames for the SpinePose baseline, taken just before
+                               #   the first rep that has a real stand in front of it
+                               #   ("all" = every standing frame in the window: experiment)
+    baseline_min_stand_s: 0.5  # at least this much standing (d <= ref + stand_end) in the
+                               #   stand_window_s before the rep, else wait for the next rep
+
+  spinepose:
+    enabled: true
+    mode: small                # small | medium | large | xlarge
+    version: latest            # latest/v2 = SIMSPINE-tuned, v1 = SpineTrack
+    hardware_acceleration: false
+
+  faults:
+    F-SQ-01_depth:       { warn_below: 0.0 }                 # hip above knee at the bottom
+    F-SQ-03_hip_rise:    { warn_above: 1.8, window: 0.3 }    # first 30% of the ascent
+    F-SQ-04_trunk_lean:  { warn_deg: 45, danger_deg: 60 }
+    F-SQ-05_lumbar_flex: { metric: lumbar_flex, warn: 0.04, danger: 0.08,
+                           min_valid_frames: 3, min_score: 0.3 }
+
+  alert:
+    faults: [F-SQ-04_trunk_lean, F-SQ-05_lumbar_flex]
+    priority: [F-SQ-05, F-SQ-04]        # which fault the alert names if both fire
+    stop_after_consecutive_danger: 2
+    banner_s: 1.5

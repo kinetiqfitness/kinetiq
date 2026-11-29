@@ -67,3 +67,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.swp
+
+# local pipeline outputs and model files (the cv code writes them at the repo root)
+/out/
+/models/
