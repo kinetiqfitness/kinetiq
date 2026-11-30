@@ -84,7 +84,7 @@ class FakeSpine:
         return out, 12.0
 
 
-def test_end_to_end(tmp_path):
+def _run(tmp_path, cfg):
     profile = squat_profile()
     frames = []
     for i, s in enumerate(profile):
@@ -97,10 +97,18 @@ def test_end_to_end(tmp_path):
         vw.write(np.full((H, W, 3), 40, dtype=np.uint8))
     vw.release()
 
-    cfg = load_config()
     out = tmp_path / "out"
     res = analyze_clip(video, cfg, "unused", out, spine_runner=FakeSpine(),
                        overlay=True, plot=True, pose_frames=frames, fps=FPS)
+    return res, out
+
+
+def test_end_to_end(tmp_path):
+    # Tests the alert mechanism (incl. END_SET after two danger reps), independent of which
+    # faults v1 ships with: both faults are switched on here on purpose.
+    cfg = load_config()
+    cfg["alert"]["faults"] = ["F-SQ-04_trunk_lean", "F-SQ-05_lumbar_flex"]
+    res, out = _run(tmp_path, cfg)
 
     assert res["calibration"]["side"] == "left"
     assert res["calibration"]["facing"] == 1
@@ -122,3 +130,15 @@ def test_end_to_end(tmp_path):
     write_csv(out / "results.csv", csv_rows(res["clip_id"], res["_reps"]))
     rows = list(csv.DictReader(open(out / "results.csv")))
     assert [r["rep"] for r in rows] == ["1", "2", "3"]
+
+
+def test_v1_config_back_rounding_is_measured_but_never_alerts(tmp_path):
+    """v1 decision 2026-11-30: F-SQ-05 is experimental. With the shipped config the rounded
+    rep still gets its F-SQ-05 danger fault in the output, but no alert; trunk lean still alerts."""
+    cfg = load_config()
+    assert cfg["alert"]["faults"] == ["F-SQ-04_trunk_lean"]
+    res, _ = _run(tmp_path, cfg)
+    r1, r2, r3 = res["reps"]
+    assert r2["alert_reason"] == "F-SQ-04"
+    assert any(f["id"] == "F-SQ-05" and f["severity"] == "danger" for f in r3["faults"])
+    assert r3["alert"] is False and r3["alert_reason"] is None

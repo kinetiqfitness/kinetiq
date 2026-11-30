@@ -50,7 +50,10 @@ squat_v1:
                            min_valid_frames: 3, min_score: 0.3 }
 
   alert:
-    faults: [F-SQ-04_trunk_lean, F-SQ-05_lumbar_flex]
+    # v1 decision 2026-11-30: F-SQ-05 (back rounding) is experimental: still measured and
+    # reported as a fault, but it does not raise an alert. Review 2026-12-13; add it back
+    # here only by decision. F-SQ-01 (depth) and F-SQ-03 (hip rise) are summary only.
+    faults: [F-SQ-04_trunk_lean]
     priority: [F-SQ-05, F-SQ-04]        # which fault the alert names if both fire
     stop_after_consecutive_danger: 2
     banner_s: 1.5
