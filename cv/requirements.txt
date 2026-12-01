@@ -1,0 +1,5 @@
+# CI only: the team's GitHub Actions job installs pytest, ruff, pyyaml and numpy with pip,
+# then this file. Local development uses uv + pyproject.toml (uv.lock).
+# The tests import cv2 and matplotlib; MediaPipe and SpinePose are not needed for them.
+opencv-python-headless>=4.9,<5
+matplotlib>=3.8

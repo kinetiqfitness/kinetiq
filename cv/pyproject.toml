@@ -1,0 +1,35 @@
+[project]
+name = "bicep-cv"
+version = "0.1.0"
+description = "Squat form analysis pipeline v1 (side view): MediaPipe + SpinePose keyframes"
+requires-python = ">=3.12,<3.13"
+# Rule: list only what OUR code imports (or must get regardless of transitive markers).
+dependencies = [
+  "mediapipe==0.10.33",              # 1.x exists on PyPI; the Tasks API we use is verified on 0.10.33
+  "spinepose==2.1.0",                # we use its internals (MODE table, RTMPose): keep pinned
+  "onnxruntime>=1.17",               # REQUIRED here: spinepose only declares it for macOS (see uv.lock)
+  "opencv-contrib-python>=4.9,<5",   # mediapipe needs contrib; never install opencv-python next to it
+  "numpy>=1.26",
+  "pyyaml>=6.0",
+  "matplotlib>=3.8",                 # output/writer.py imports it; batch.py always plots
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv]
+# spinepose lists torch (~2 GB) and opencv-python, but its inference path never imports torch,
+# and mediapipe already provides cv2 via opencv-contrib-python.
+# A marker that is never true removes them from the resolution.
+override-dependencies = [
+  "torch; sys_platform == 'never'",
+  "opencv-python; sys_platform == 'never'",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+# The team CI runs `ruff check .` with whatever ruff pip installs; newer ruff enables more
+# rules by default. Pin the classic default set so CI checks real errors only.
+select = ["E4", "E7", "E9", "F"]
